@@ -231,9 +231,15 @@ const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt())>>>0;retu
 const plural=n=>n+(n>1?' photos':' photo');
 
 /* ---------- les photos, lues dans photos.js ---------- */
-const src=n=>'photos/'+String(n).split('/').map(encodeURIComponent).join('/');
+// les images peuvent être à côté de index.html ou dans un dossier "photos" : on essaie les deux
+const src=n=>String(n).split('/').map(encodeURIComponent).join('/'), other=u=>u.startsWith('photos/')?u.slice(7):'photos/'+u;
 if(typeof CERCLE==='undefined'){$('state').textContent='Il y a une erreur dans photos.js. Vérifie les virgules et les guillemets de la dernière photo ajoutée.';throw 0}
-document.addEventListener('error',e=>{if(e.target.tagName==='IMG'){$('state').hidden=false;$('state').textContent='Photo introuvable : '+decodeURIComponent(e.target.getAttribute('src'))+'. Vérifie le nom du fichier dans photos.js.'}},true);
+document.addEventListener('error',e=>{
+  const m=e.target;if(m.tagName!=='IMG')return;
+  const u=m.getAttribute('src'),p=[...photos,...queen].find(p=>p.src===u||p.src===other(u));
+  if(!m.dataset.again){m.dataset.again=1;if(p)p.src=other(u);m.src=other(u);return}
+  $('state').hidden=false;$('state').textContent='Photo introuvable : '+decodeURIComponent(u.replace(/^photos\//,''))+'. Vérifie que l’image est bien dans le dépôt, avec exactement ce nom.';
+},true);
 const photos=CERCLE.map((p,i)=>({id:'c'+i,src:src(p.photo),date:p.date||'',text:(p.texte||'').trim(),top:!!p.enHaut})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 const queen=QUEEN.map((n,i)=>({id:'q'+i,src:src(n),q:true}));
 let list=photos, seq=photos, pick='', lot=0, at=0, timer=0;
